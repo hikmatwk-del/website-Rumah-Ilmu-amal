@@ -1,0 +1,341 @@
+<template id="tpl-dashboard-page">
+    <main class="dashboard-sitta">
+
+```
+    <!-- ================= NAVBAR ================= -->
+    <nav class="navbar-sitta">
+
+        <div class="navbar-brand">
+            <img
+                src="assets/image/logo-ut.png"
+                alt="Logo Universitas Terbuka"
+                class="logo-navbar"
+            >
+
+            <div class="brand-text">
+                <h2>SITTA UT</h2>
+                <span>Sistem Informasi Tiras dan Transaksi Bahan Ajar</span>
+            </div>
+        </div>
+
+        <!-- HAMBURGER MENU -->
+        <button
+            class="hamburger-toggle"
+            @click="isMenuOpen = !isMenuOpen"
+            :class="{ 'is-active': isMenuOpen }"
+        >
+            <span class="bar"></span>
+            <span class="bar"></span>
+            <span class="bar"></span>
+        </button>
+
+        <!-- MENU -->
+        <div
+            class="navbar-menu-container"
+            :class="{ 'show-menu': isMenuOpen }"
+        >
+
+            <!-- LEFT MENU -->
+            <div class="nav-left">
+
+                <a
+                    href="#"
+                    @click.prevent="
+                        currentView='menu';
+                        isMenuOpen=false
+                    "
+                    :class="{ active: currentView === 'menu' }"
+                >
+                    🏠 Beranda
+                </a>
+
+                <a
+                    href="#"
+                    @click.prevent="
+                        currentView='stok';
+                        isMenuOpen=false
+                    "
+                    :class="{ active: currentView === 'stok' }"
+                >
+                    📚 Informasi Bahan Ajar
+                </a>
+
+                <a
+                    href="#"
+                    @click.prevent="
+                        currentView='tracking';
+                        isMenuOpen=false
+                    "
+                    :class="{ active: currentView === 'tracking' }"
+                >
+                    🚚 Tracking Pengiriman
+                </a>
+
+            </div>
+
+            <!-- RIGHT MENU -->
+            <div class="nav-right">
+
+                <span class="user-greeting">
+                    {{ greeting }}
+                </span>
+
+                <a
+                    href="#"
+                    class="link-logout"
+                    @click.prevent="logout"
+                >
+                    Logout
+                </a>
+
+            </div>
+
+        </div>
+
+    </nav>
+
+    <!-- SPACER -->
+    <div class="navbar-spacer"></div>
+
+    <!-- ================= CONTENT ================= -->
+    <div class="dashboard-content-container">
+
+        <!-- ================= BERANDA ================= -->
+        <section
+            v-if="currentView === 'menu'"
+            class="welcome-screen"
+        >
+
+            <div class="welcome-card">
+
+                <img
+                    src="assets/image/logo-ut.png"
+                    alt="Logo UT"
+                    class="welcome-logo"
+                >
+
+                <h1>{{ greeting }}</h1>
+
+                <p>
+                    Selamat datang di
+                    <strong>SITTA</strong>
+                    (Sistem Informasi Tiras dan Transaksi Bahan Ajar).
+                </p>
+
+                <p>
+                    Silakan pilih menu yang tersedia untuk
+                    mengelola data stok bahan ajar atau
+                    melakukan tracking pengiriman.
+                </p>
+
+                <div class="menu-shortcut">
+
+                    <button
+                        class="shortcut-btn"
+                        @click="currentView='stok'"
+                    >
+                        📚 Informasi Bahan Ajar
+                    </button>
+
+                    <button
+                        class="shortcut-btn"
+                        @click="currentView='tracking'"
+                    >
+                        🚚 Tracking Pengiriman
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- ================= STOK BAHAN AJAR ================= -->
+        <section
+            v-if="currentView === 'stok' && bahanAjar.stokBuku"
+        >
+
+            <stock-table
+                :items="bahanAjar.stokBuku"
+                :kategori-list="kategoriList"
+                :upbjj-list="upbjjList"
+                @edit="openEdit"
+                @delete="hapusStok"
+                @open-form="openForm"
+            >
+            </stock-table>
+
+        </section>
+
+        <!-- ================= TRACKING ================= -->
+        <section
+            v-if="currentView === 'tracking'"
+        >
+
+            <do-tracking
+                :tracking-list="bahanAjar.tracking"
+            >
+            </do-tracking>
+
+        </section>
+
+    </div>
+
+    <!-- ================= MODAL FORM ================= -->
+    <div
+        v-if="showFormModal"
+        class="modal-overlay"
+    >
+
+        <form
+            class="modal-form-card"
+            @submit.prevent="saveData"
+        >
+
+            <!-- HEADER -->
+            <div class="modal-header">
+
+                <h2>
+                    {{ isEdit
+                    ? 'Edit Data Bahan Ajar'
+                    : 'Tambah Data Bahan Ajar' }}
+                </h2>
+
+                <button
+                    type="button"
+                    class="modal-close"
+                    @click="closeForm"
+                >
+                    ✕
+                </button>
+
+            </div>
+
+            <!-- FORM -->
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label>Kode Buku</label>
+                    <input
+                        v-model="newItem.kode"
+                        type="text"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label>Judul Buku</label>
+                    <input
+                        v-model="newItem.judul"
+                        type="text"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label>Kategori</label>
+                    <select
+                        v-model="newItem.kategori"
+                        required
+                    >
+                        <option value="">Pilih Kategori</option>
+                        <option
+                            v-for="k in kategoriList"
+                            :key="k"
+                            :value="k"
+                        >
+                            {{ k }}
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>UPBJJ</label>
+                    <select
+                        v-model="newItem.upbjj"
+                        required
+                    >
+                        <option value="">Pilih UPBJJ</option>
+                        <option
+                            v-for="u in upbjjList"
+                            :key="u"
+                            :value="u"
+                        >
+                            {{ u }}
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Lokasi Rak</label>
+                    <input
+                        v-model="newItem.lokasiRak"
+                        type="text"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label>Jumlah Stok</label>
+                    <input
+                        v-model.number="newItem.qty"
+                        type="number"
+                        min="0"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label>Safety Stock</label>
+                    <input
+                        v-model.number="newItem.safety"
+                        type="number"
+                        min="0"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label>Harga</label>
+                    <input
+                        v-model.number="newItem.harga"
+                        type="number"
+                        min="0"
+                    >
+                </div>
+
+                <div class="form-group full">
+                    <label>Catatan</label>
+                    <textarea
+                        v-model="newItem.catatanHTML"
+                        rows="4"
+                    ></textarea>
+                </div>
+
+            </div>
+
+            <!-- BUTTON -->
+            <div class="modal-action">
+
+                <button
+                    type="button"
+                    class="btn-cancel"
+                    @click="closeForm"
+                >
+                    Batal
+                </button>
+
+                <button
+                    type="submit"
+                    class="btn-save"
+                >
+                    Simpan Data
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</main>
+```
+
+</template>
